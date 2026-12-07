@@ -603,7 +603,7 @@
     h.push('<section class="card" id="actions"><h3>Download your project summary</h3><div class="btnrow"><button type="button" class="btn primary" id="btnPdf">Download PDF report</button><button type="button" class="btn" id="btnJson">Download JSON summary</button><button type="button" class="btn ghost" id="btnPrint">Print</button></div><p class="note" id="dlMsg" role="status"></p></section>');
     h.push(enquiryHtml());
     if (sim) { sim.destroy(); sim = null; } if (view3) { view3.destroy(); view3 = null; } planStarted = false;
-    wrap.innerHTML = h.join(''); convDom(wrap);
+    wrap.innerHTML = h.join(''); convDom(wrap); if (window.UCPLive && window.UCPLive.generated) { try { window.UCPLive.generated(wrap); } catch (e) { /* phone monitoring is optional */ } }
     start3d(inp, res); fillHydPanels(); fillMovPanel(); if (costEnabled()) initCost(inp, res);
     updateEnquiryStatus();
     collapseResults(wrap);
@@ -1389,11 +1389,32 @@
     state.dirty = true;
     if (!changedIn && !changedOth && !first) return;
     try {
-      if (changedIn || first) { syncHeader(); if (state.step === 5) { var y = window.scrollY; renderResults(); window.scrollTo(0, y); } else render(false); }
+      if (changedIn || first) { syncHeader(); if (state.step === 5) { var y = window.scrollY, md = state.moveDelta, hd = state.hydDelta; renderResults(); state.moveDelta = md; state.hydDelta = hd; if (JSON.stringify(md) !== '{"drive":0,"side":0,"turn":0}' || Object.keys(hd).length) { try { fillMovPanel(); movRefresh3d(); fillHydPanels(); hydRefresh3d(); } catch (x) { /* panels are optional */ } } window.scrollTo(0, y); } else render(false); }
       else if (state.step === 5) { fillMovPanel(); movRefresh3d(); fillHydPanels(); hydRefresh3d(); }
     } catch (e) { state.step = Math.min(state.step, 4); render(false); }
   }
-  var LIVEHOOK = { ready: false, snapshot: liveSnap, apply: liveApply };
+  /* component details for the phone "Parts" sheet: read-only text built from the calculated route; nothing is sized here */
+  function liveComponents() {
+    var inp = C.normalize(raw()), res; try { res = C.analyse(inp, P); } catch (e) { return []; }
+    var out = [], g = { title: 'Conveyor', lines: [] };
+    if (res.recommendation && res.recommendation.selected) g.lines.push('Category: ' + res.recommendation.selected.name);
+    g.lines.push('Route length: ' + (res.path && res.path.total ? fmtMm(res.path.total * 1000) : 'not complete'));
+    if (inp.beltWidth) g.lines.push('Belt / conveyor width: ' + fmtMm(inp.beltWidth));
+    if (inp.speed) g.lines.push('Belt speed: ' + inp.speed + ' m/min');
+    if (inp.inletHeight) g.lines.push('Inlet height: ' + fmtMm(inp.inletHeight));
+    out.push(g);
+    var sg = { title: 'Segments', lines: [] };
+    ((res.path && res.path.details) || []).forEach(function (d, i) {
+      var t = 'S' + (i + 1) + ' ' + (d.screw ? 'Screw conveyor' : d.bucket ? 'Bucket elevator' : d.spiral ? 'Spiral' : d.type === 'incline' ? 'Incline' : d.type === 'curve' ? 'Curve' : 'Straight');
+      var x = []; if (d.length) x.push('length ' + fmtMm(d.length * 1000)); if (d.type === 'incline' && d.angle) x.push('slope ' + (Math.round(d.angle * 10) / 10) + ' deg'); if (d.type === 'curve') { if (d.angle) x.push('angle ' + d.angle + ' deg'); if (d.radius) x.push('radius ' + fmtMm(d.radius * 1000)); } if (d.rise) x.push('rise ' + fmtMm(d.rise * 1000));
+      sg.lines.push(t + (x.length ? ': ' + x.join(', ') : ''));
+    });
+    if (sg.lines.length) out.push(sg);
+    var eq = { title: 'Equipment and parts (checklist)', lines: (res.equipment || []).map(function (e) { return e.item + (e.qty ? ' x ' + e.qty : '') + (e.unit ? ' ' + e.unit : ''); }) };
+    if (eq.lines.length) out.push(eq);
+    return out;
+  }
+  var LIVEHOOK = { ready: false, snapshot: liveSnap, apply: liveApply, components: liveComponents, name: function () { return String(state.values.projectName || '').slice(0, 60); } };
   window.UCPLiveHook = LIVEHOOK;
   window.UCPApp = { state: function () { return state; }, raw: raw, refresh: function () { try { render(); if (state.step < 5) live(); } catch (e) { /* ignore */ } } };
   if (OPT) OPT.onChange(function () { window.UCPApp.refresh(); });

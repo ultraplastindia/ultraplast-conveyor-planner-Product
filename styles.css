@@ -511,3 +511,25 @@ h3.cch:hover{color:var(--red-d)}
 body.live-phone{padding-bottom:58px}
 @media print{#liveHost{display:none!important}}
 .livebar .btn{flex:none;white-space:nowrap}.livebar .livetxt{min-width:0}
+
+/* ---- Live project QR card + phone monitor layout (live.js) ---- */
+.livecard h3 small{font-weight:600;color:var(--grey);margin-left:8px;font-size:13px}
+.livecardgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}
+.liveqrbox{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.liveqrbox svg{display:block;width:100%;height:auto}
+.livetabs{display:flex;gap:6px;margin:8px 0}
+.livetabs button{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:600;cursor:pointer}
+.livetabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (max-width:640px){.livecardgrid{grid-template-columns:1fr}.liveqrbox{max-width:260px}}
+@media print{#liveCard{display:none!important}}
+.livebar .btn{padding:6px 10px;font-size:13px}
+.livemodal .livebox h4{margin:12px 0 4px}.livemodal .livebox ul{margin:0 0 4px 18px;padding:0}
+/* phone monitor: 3D preview pinned on top, parameters scroll underneath */
+@media (max-width:980px){
+  body.live-phone header.top{position:static}
+  body.live-phone .side{order:-1;position:sticky;top:0;z-index:55;background:#fff;padding:6px;border-radius:0 0 12px 12px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-height:52vh;overflow:auto}
+  body.live-phone .side .stats,body.live-phone .side .suggest,body.live-phone .side h3{display:none}
+  body.live-phone .sticky{position:static}
+}
+/* view-only phone: parameters cannot be changed */
+body.live-view #wizard input,body.live-view #wizard select,body.live-view #wizard textarea,body.live-view #wizard .lay,body.live-view #resultsWrap input[type=range],body.live-view #resultsWrap input[type=number],body.live-view #resultsWrap select{pointer-events:none;opacity:.7}

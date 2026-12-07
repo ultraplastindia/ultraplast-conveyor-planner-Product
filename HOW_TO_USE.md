@@ -105,17 +105,18 @@ Two more segment types, for the conveyor types in the Ultraplast types chart (Be
 - They appear in 3D, plan, floor layout, side elevation, plant layout, component schedule, report, BOM and DXF. Example: `examples/screw-and-bucket-elevator.json`.
 - Limits: indicative models only. The tool does not select or size the screw, buckets, drive, casing or capacity. Product simulation is switched off for routes that contain them, and the result says "Engineering review required". The recommendation is "Custom / engineered".
 
-## Phone control by QR code (new)
-Watch and change the conveyor you are building on the PC from a phone, live.
-1. On the PC, build or load your conveyor, then press **Phone control (QR)** in the header. A QR code appears (a small QR chip also stays at the bottom-left; click it to enlarge).
-2. Scan the QR code with the phone camera. The planner opens on the phone with the same conveyor.
-3. Change anything on either device: dimensions, angles, segments, units, the movable position sliders, hydraulic height, the loading truck. The other device follows within about a second. Each device keeps its own 3D camera angle and its own current step.
-4. **Stop phone control** ends it. **Reset** or **Load JSON** starts a new project and makes a **new QR code**; the old phone link stops working.
-- Needs the backend (the same service as login). You must be logged in on the PC. The phone does not need to log in: the random link is the key, so share it only with people you trust.
-- Only the conveyor inputs are shared. Contact details, results and prices are never sent. The link ends after 12 hours without changes. Nothing is saved in the browser (localStorage).
-- If you type on one device while the other changes, your own typing wins; the other change is applied a moment after you stop.
-- The backend needs the updated files (`schema.sql`, `lib/app.js`, `lib/store.js`, `lib/crypto.js`). The table is created automatically.
-
+## Phone control by QR code (live monitoring and editing)
+Every conveyor you generate gets its own QR code, linked to that project.
+1. Log in on the PC, build or load a conveyor and go to the results page (Step 5). A **Phone monitoring & remote editing** card appears with the **Project ID** (UCP-xxxxxxxx) and a QR code. It is created automatically.
+2. The card has two tabs: **Edit** (QR + link that lets the phone change the conveyor) and **View** (read-only QR + link). Each QR can be **downloaded** (PNG or SVG), **printed**, **copied** or **shared**. The header button **Phone control (QR)** opens the same thing.
+3. Scan the QR with the phone camera. The same conveyor opens on the phone: 3D on top (rotate, zoom, pan, animation), all parameters below. A bottom bar shows **Save**, **Parts** (component dimensions and positions) and **Exit**.
+4. Change length, width, height, angles, segments, belt, speed, motor, movable position, truck and so on on either device. The other follows within about a second. Changes are saved automatically; **Save** forces a save.
+5. If both devices change the same value at once, the version that arrived last on that device is kept and a message is shown; changes to different values are merged. A view-only phone cannot change anything.
+6. Scan the same QR again at any time to re-open the project (the project link is kept for 30 days after the last change).
+7. **Stop phone control** ends the link. **Reset** or **Load JSON** starts a new project: the old QR stops and a new one appears.
+- Needs the backend (same service as login) and a login on the PC. The phone does not log in: the long random link is the key. Anyone with the **Edit** link can change the conveyor; share the **View** link with people who should only watch.
+- Only the conveyor inputs are stored on the server (never contact details, results or prices), for 30 days. Nothing is saved in the browser (localStorage).
+- Sync checks the server about once a second (not a permanent connection). Each device keeps its own 3D camera angle and current step.
 ## Conveyor type cards and roller conveyor (new)
 Step 1 now has a **Conveyor type** row, matching the Ultraplast types chart: **Automatic, Belt, Plastic modular, Inclined, Roller, Slat chain, Bucket elevator, Screw conveyor**.
 - Belt, Plastic modular, Roller and Slat chain set the existing **Conveyor category** (you can still change it in step 4, e.g. to a gravity or curved roller). **Automatic** lets the tool recommend from your product and conditions.

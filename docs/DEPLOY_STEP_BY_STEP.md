@@ -1,6 +1,6 @@
 # Deploy the update - step by step (website + API)
 
-This update adds (1) **Phone control (QR)**: scan a QR code on a phone and watch / change the conveyor live, and (2) a **Conveyor type** row in Step 1 (Automatic, Belt, Plastic modular, Inclined, Roller, Slat chain, Bucket elevator, Screw conveyor) plus **roller conveyors drawn in 3D and in the drawings**. Part 2 is website-only; Part 1 needs **two uploads**, in this order:
+This update adds (1) **Phone control (QR)**: every generated conveyor gets its own QR code (edit and view versions, downloadable, printable, shareable); scan it on a phone to watch and change the conveyor live, and (2) a **Conveyor type** row in Step 1 (Automatic, Belt, Plastic modular, Inclined, Roller, Slat chain, Bucket elevator, Screw conveyor) plus **roller conveyors drawn in 3D and in the drawings**. Part 2 is website-only; Part 1 needs **two uploads**, in this order:
 
 1. **API first** (GitHub repo `ultraplast-planner-api` -> Vercel project `ultraplast-planner-api`)
 2. **Website second** (GitHub repo `ultraplast-conveyor-planner-Product` -> Vercel project `ultraplast-conveyor-planner`)
@@ -8,7 +8,7 @@ This update adds (1) **Phone control (QR)**: scan a QR code on a phone and watch
 Nothing else changes. Existing login, approvals, settings, drawings and examples keep working. Do not change any Vercel Environment Variables.
 
 You need: the GitHub login that owns both repositories, and the files from the zips:
-- `ultraplast-BACKEND-update.zip` (5 files, for the API repo)
+- `ultraplast-BACKEND-update.zip` (5 files, for the API repo (schema, lib/app.js, lib/store.js, lib/crypto.js, test))
 - `ultraplast-UPDATE-only.zip` (17 files, for the website repo)
 
 ---
@@ -91,12 +91,13 @@ tests/roller.test.js                   (new)
 
 1. Open https://ultraplast-conveyor-planner.vercel.app on the PC and log in.
 2. Load an example (**Load JSON**, e.g. `incline-to-filler.json`).
-3. Press **Phone control (QR)** in the header. A QR code appears.
-4. On the phone, open the camera and scan the QR code, then tap the link. The planner opens with the same conveyor and a dark bar at the bottom: **LIVE - Connected**.
+3. Go to Step 5 (results). A **Phone monitoring & remote editing** card with a QR code appears by itself (the header button **Phone control (QR)** opens it too). Try the **Download PNG** button.
+4. On the phone, open the camera and scan the QR code, then tap the link. The planner opens with the same conveyor, 3D on top, and a dark bar at the bottom: **LIVE - Connected | Save | Parts | Exit**.
 5. On the phone go to **Step 4** and change a segment length. On the PC the value changes within about a second. Change it on the PC; the phone follows.
 6. On the results page, move the movable-conveyor sliders on the phone: the 3D conveyor on the PC moves.
 7. Press **Reset** on the PC: a **new QR code** appears; the phone shows "session ended".
-8. Press **Stop phone control** when done.
+8. Scan the **View** QR on a second phone: it shows **VIEW - View only** and cannot change anything.
+9. Press **Stop phone control** when done.
 
 ### If something does not work
 | What you see | What to do |
@@ -110,7 +111,7 @@ tests/roller.test.js                   (new)
 
 ### Good to know
 - Only the conveyor inputs go to the server (never contact details, results or prices). Nothing is stored in the browser's localStorage.
-- Anyone with the link can change that conveyor; the link ends after 12 hours without changes, on **Stop**, or when you start a new project.
+- Anyone with the **Edit** link can change that conveyor; the **View** link is read-only. The project link is kept for 30 days after the last change, until **Stop**, or until you start a new project. Same-time edits to different values are merged; to the same value the latest wins with a message.
 - Each device keeps its own 3D camera angle and its own current step.
 - This was tested with a local copy of the API and a simulated phone. It has not been run against your real Vercel / Neon deployment or a real phone; do Part C once after deploying and tell us if anything differs.
 
