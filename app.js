@@ -30,7 +30,7 @@
         fragility: 'low', temperature: '', foodContact: 'none', cleaning: 'dry', orientation: 'length_leading', gap: '', accumulation: 'none',
         rate: '', rateUnit: 'per_min', speed: '', hoursPerDay: '', shifts: '', operation: 'continuous', feeding: 'manual', discharge: 'manual', upstream: '', downstream: '', electrical: '',
         categoryPref: 'auto', material: 'unknown', beltWidth: '', routeLength: '', lanes: '1', transfers: '0', infeedPoints: '1', dischargePoints: '1',
-        beltColor: '', productColor: '', friction: '', washdown: 'none', guarding: 'basic', guideRails: false, pitch: '', sprocketTeeth: '', pulleyDia: '', centreDistance: '', drives: ''
+        beltColor: '', productColor: '', friction: '', washdown: 'none', guarding: 'basic', guideRails: false, pitch: '', sprocketTeeth: '', pulleyDia: '', rollerPitch: '', rollerDia: '', centreDistance: '', drives: ''
       },
       conditions: ['dry'], obstacles: [], segments: [], equipment: [], contact: { name: '', company: '', email: '', mobile: '+91 ', city: '', state: '', timeline: '', budget: '', comments: '', consent: false },
       result: null, enquiry: { status: 'idle', message: '' }, suggested: {}, qfNote: '', hydDelta: {}, moveDelta: { drive: 0, side: 0, turn: 0 }
@@ -125,13 +125,52 @@
       '<label class="swpick">Custom <input type="color" data-name="' + name + '" value="' + (/^#[0-9a-f]{6}$/i.test(v) ? v : '#808080') + '" aria-label="' + esc(label) + ' custom colour"></label></div>' + (hint ? '<small class="hint">' + esc(hint) + '</small>' : '') + '</div>';
   }
   var HEADINGS = [['0', 'East (→ along floor length)'], ['90', 'North (↑ along floor width)'], ['180', 'West (←)'], ['270', 'South (↓)']];
-  var LAYICON = { straight: 'M4 16 H44', L: 'M4 8 H30 Q40 8 40 18 V28', U: 'M6 6 H32 Q44 6 44 16 Q44 26 32 26 H6', S: 'M4 7 H24 Q34 7 34 16 Q34 25 44 25', inclined: 'M4 26 H14 L32 8 H44', curved: 'M4 25 H18 Q40 25 40 6', multi: 'M4 10 H20 M4 22 H20 M26 10 H44 M26 22 H44 M20 10 V22', custom: 'M4 24 L14 10 L24 22 L34 8 L44 20', spiral: 'M24 28 C6 26 6 22 24 20 C42 18 42 14 24 12 C12 10 14 6 24 4', screw: 'M4 20 L44 12 M10 19 L12 13 M18 17 L20 11 M26 15 L28 9 M34 14 L36 8', bucket: 'M4 28 H14 V6 H26 V28 M26 6 H44 M16 10 H24 M16 16 H24 M16 22 H24' };
+  var LAYICON = { straight: 'M4 16 H44', L: 'M4 8 H30 Q40 8 40 18 V28', U: 'M6 6 H32 Q44 6 44 16 Q44 26 32 26 H6', S: 'M4 7 H24 Q34 7 34 16 Q34 25 44 25', inclined: 'M4 26 H14 L32 8 H44', curved: 'M4 25 H18 Q40 25 40 6', multi: 'M4 10 H20 M4 22 H20 M26 10 H44 M26 22 H44 M20 10 V22', custom: 'M4 24 L14 10 L24 22 L34 8 L44 20', spiral: 'M24 28 C6 26 6 22 24 20 C42 18 42 14 24 12 C12 10 14 6 24 4', screw: 'M4 20 L44 12 M10 19 L12 13 M18 17 L20 11 M26 15 L28 9 M34 14 L36 8', bucket: 'M4 28 H14 V6 H26 V28 M26 6 H44 M16 10 H24 M16 16 H24 M16 22 H24',
+    ct_auto: 'M24 5 V27 M13 16 H35 M16 8 L32 24 M32 8 L16 24', ct_belt: 'M10 11 H38 M10 23 H38 M10 11 A6 6 0 0 0 10 23 M38 11 A6 6 0 0 1 38 23', ct_modular: 'M4 12 H44 M4 22 H44 M10 12 V22 M18 12 V22 M26 12 V22 M34 12 V22 M42 12 V22',
+    ct_roller: 'M3 20 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M14 20 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M25 20 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M36 20 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M2 26 H46', ct_slat: 'M4 22 H44 M6 22 L9 12 H13 M16 22 L19 12 H23 M26 22 L29 12 H33 M36 22 L39 12 H43' };
+  LAYICON.ct_inclined = LAYICON.inclined; LAYICON.ct_bucket = LAYICON.bucket; LAYICON.ct_screw = LAYICON.screw;
   function layIcon(id) { return '<svg class="layicon" viewBox="0 0 48 32" aria-hidden="true"><path d="' + (LAYICON[id] || LAYICON.straight) + '" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"' + (id === 'custom' ? ' stroke-dasharray="1 6"' : '') + '/></svg>'; }
   var LAYOUTS = [
     ['straight', 'Straight line', 'One straight run.'], ['L', 'L-shaped', 'Two runs joined by a 90° curve.'], ['U', 'U-shaped', 'Out, turn, across, turn, back.'],
     ['S', 'S-shaped', 'Two opposite 90° curves.'], ['inclined', 'Inclined', 'Raises or lowers product between heights.'], ['curved', 'Curved', 'Straight, one curve, straight.'], ['spiral', 'Spiral conveyor', 'Climbs or descends around a centre column (helix).'], ['screw', 'Screw conveyor', 'Screw in a trough for powders and granules (level or sloped).'], ['bucket', 'Bucket elevator', 'Vertical lift with buckets for bulk materials.'],
     ['multi', 'Multi-conveyor line', 'Several conveyors with transfers (engineering review).'], ['custom', 'Custom layout', 'Build your own list of segments.']
   ];
+  /* Conveyor type cards (step 1). Belt / modular / slat / roller / inclined set the existing "Conveyor category"; bucket elevator and screw conveyor set the matching route layout. */
+  var CTYPES = [
+    ['auto', 'Automatic', 'The tool suggests a type from your product and conditions.', null],
+    ['belt', 'Belt', 'Flat food-grade PU/PVC belt conveyor.', 'food_pu_pvc'],
+    ['modular', 'Plastic modular', 'Modular plastic belt conveyor.', 'straight_modular'],
+    ['inclined', 'Inclined', 'Belt that raises or lowers product (sets the Inclined layout).', 'inclined'],
+    ['roller', 'Roller', 'Powered roller conveyor (gravity or curved roller: change it in step 4).', 'powered_roller'],
+    ['slat', 'Slat chain', 'Thermoplastic slat chain conveyor.', 'thermoplastic_slat'],
+    ['bucket', 'Bucket elevator', 'Vertical lift with buckets for bulk material.', null],
+    ['screw', 'Screw conveyor', 'Screw in a trough for powders and granules.', null]
+  ];
+  function ctypeOn(id) {
+    var lay = state.values.layout, cp = state.values.categoryPref || 'auto';
+    if (id === 'bucket' || id === 'screw') return lay === id;
+    if (id === 'auto') return cp === 'auto' && lay !== 'bucket' && lay !== 'screw';
+    var c = CTYPES.filter(function (x) { return x[0] === id; })[0]; return !!c && cp === c[3] && lay !== 'bucket' && lay !== 'screw';
+  }
+  function ctypeCardsHtml() {
+    return '<fieldset><legend>Conveyor type <small>(optional - pick one, or leave on Automatic)</small></legend><div class="layouts" id="ctypeBox" role="radiogroup" aria-label="Conveyor type">' + CTYPES.map(function (c) {
+      var on = ctypeOn(c[0]); return '<label class="lay ctype' + (on ? ' on' : '') + '"><input type="radio" name="ctype" value="' + c[0] + '" data-ctype="' + c[0] + '"' + (on ? ' checked' : '') + '>' + layIcon('ct_' + c[0]) + '<b>' + c[1] + '</b><span>' + c[2] + '</span></label>';
+    }).join('') + '</div><span class="note">Belt, modular, roller and slat chain are conveyor categories (you can also change this in step 4). Bucket elevator and screw conveyor set the route layout below.</span></fieldset>';
+  }
+  function applyCtype(id) {
+    var c = CTYPES.filter(function (x) { return x[0] === id; })[0]; if (!c) return;
+    var lay = state.values.layout, bulk = lay === 'bucket' || lay === 'screw';
+    if (id === 'bucket' || id === 'screw') { if (lay !== id) { applyLayout(id); if (state.values.layout !== id) { refreshCtype(); return; } } state.values.categoryPref = 'auto'; }
+    else {
+      if (bulk) { applyLayout('straight'); if (state.values.layout !== 'straight') { refreshCtype(); return; } }
+      if (id === 'inclined' && !state.segments.some(function (s) { return s.type === 'incline'; })) { applyLayout('inclined'); if (state.values.layout !== 'inclined') { refreshCtype(); return; } }
+      state.values.categoryPref = id === 'auto' ? 'auto' : c[3]; if (state.suggested.categoryPref) delete state.suggested.categoryPref;
+    }
+    state.dirty = true; refreshCtype(); live();
+  }
+  function refreshCtype() {
+    $$('.ctype').forEach(function (l) { var i = l.querySelector('input'), on = ctypeOn(i.value); l.classList.toggle('on', on); i.checked = on; });
+  }
   var TEMPLATES = {
     L: [['straight'], ['curve', 'left'], ['straight']], U: [['straight'], ['curve', 'left'], ['straight'], ['curve', 'left'], ['straight']],
     S: [['straight'], ['curve', 'left'], ['straight'], ['curve', 'right'], ['straight']], inclined: [['straight'], ['incline'], ['straight']],
@@ -193,6 +232,7 @@
       h.push(field('inletHeight', 'Inlet height (product enters)', { hint: 'How high above the floor the belt is where products get ON, in mm. Not sure? Leave blank.', ph: 'e.g. 900' }));
       h.push(field('dischargeHeight', 'Discharge height (product leaves)', { hint: 'How high above the floor the belt is where products get OFF, in mm. Different from the inlet if the belt goes up or down.', ph: 'e.g. 900' }));
       h.push('</div></fieldset>');
+      h.push(ctypeCardsHtml());
       h.push('<fieldset><legend>Layout</legend><div class="layouts" role="radiogroup" aria-label="Conveyor layout">');
       LAYOUTS.forEach(function (l) { h.push('<label class="lay' + (state.values.layout === l[0] ? ' on' : '') + '"><input type="radio" name="layout" value="' + l[0] + '" data-name="layout"' + (state.values.layout === l[0] ? ' checked' : '') + '>' + layIcon(l[0]) + '<b>' + l[1] + '</b><span>' + l[2] + '</span></label>'); });
       h.push('</div><span class="err" id="e_layout" role="alert"></span></fieldset>');
@@ -265,6 +305,8 @@
       h.push(field('pitch', 'Belt / chain pitch', { hint: 'Use a verified pitch from Ultraplast.', ph: 'e.g. 38' }));
       h.push(field('sprocketTeeth', 'Sprocket teeth', { hint: 'Whole number, e.g. 8.' }));
       h.push(field('pulleyDia', 'Pulley / sprocket diameter', { hint: 'Overrides the value calculated from pitch + teeth.' }));
+      h.push(field('rollerPitch', 'Roller pitch (roller conveyors)', { hint: 'Centre to centre of the rollers. Only used to draw a roller conveyor. Blank = grey placeholder; Ultraplast engineering defines it.', ph: 'e.g. 75' }));
+      h.push(field('rollerDia', 'Roller diameter (roller conveyors)', { hint: 'Only used to draw a roller conveyor. Blank = grey placeholder; Ultraplast engineering defines it.', ph: 'e.g. 50' }));
       h.push(field('centreDistance', 'Centre distance between shafts', { hint: 'If blank, route length is assumed equal to the centre distance.' }));
       h.push(field('drives', 'Number of drives', { hint: 'Whole number.' }));
       h.push('</div></fieldset>');
@@ -618,6 +660,8 @@
     var def = { pp: '#2f6fb5', slat: '#8a9099', ss: '#b9bfc6', pu: '#f2f2f0', other: '#3a404a' }; return V3.hexToRgb(def[behaviourOf(inp, res).type]);
   }
   var truckTimer = null, truckSel = null;   // loading-truck choice made in the 3D view (inclined conveyors); not customer data
+  /* roller conveyors are drawn with indicative rollers; size and pitch come only from what was typed, otherwise grey placeholders */
+  function rollerOf(inp, res) { var sel = res && res.recommendation && res.recommendation.selected; return sel && sel.kind === 'roller' ? { on: true, powered: sel.powered !== false, diaMm: inp.rollerDia, pitchMm: inp.rollerPitch, name: sel.name } : null; }
   function v3dScene(inp, res, plan, detail) {
     var t = res.throughput, gap = inp.gap && !isNaN(inp.gap) ? inp.gap : 0, along = t.productPitchMm ? t.productPitchMm - gap : null;
     return {
@@ -626,7 +670,7 @@
       legSpacingMm: P.engineering.legSpacingMm, guideRails: !!inp.guideRails, detail: detail, beltRgb: beltRgbOf(inp, res),
       prod: { alongMm: along, acrossMm: t.acrossMm, heightMm: inp.prodHeight, pitchMm: t.productPitchMm, lanes: t.lanes },
       equip: inp.equipment, fmt: fmtLen, fmtMm: fmtMm,
-      truck: truckSel, roomName: inp.roomName, projectName: inp.projectName, upstream: inp.upstream, downstream: inp.downstream, lanes: t.lanes
+      roller: rollerOf(inp, res), truck: truckSel, roomName: inp.roomName, projectName: inp.projectName, upstream: inp.upstream, downstream: inp.downstream, lanes: t.lanes
     };
   }
   /* ---- CAD-style drawing: 2D views + 3D model, DXF / SVG downloads ---- */
@@ -1109,6 +1153,15 @@
   }
 
   /* ------------------------------------------------------------- import/reset */
+  /* copy a saved/received form object into a state object (used by Load JSON and by live phone control) */
+  function formInto(s, f) {
+    s.unitSystem = C.validSystem(f.unitSystem);
+    Object.keys(s.values).forEach(function (k) { if (f[k] !== undefined) s.values[k] = typeof s.values[k] === 'boolean' ? !!f[k] : String(f[k]); });
+    s.conditions = Array.isArray(f.conditions) ? f.conditions.map(String) : [];
+    s.obstacles = (f.obstacles || []).map(function (o) { return { name: String(o.name || ''), x: String(o.x || ''), y: String(o.y || ''), w: String(o.w || ''), d: String(o.d || '') }; });
+    s.equipment = (f.equipment || []).map(function (q) { var o = { type: C.EQUIP_TYPES[q.type] ? q.type : 'other', name: String(q.name || ''), side: q.side === 'right' ? 'right' : 'left', rating: String(q.rating || ''), note: String(q.note || '') }; Object.keys(C.EQUIP_KINDS).forEach(function (k) { o[k] = q[k] === undefined || q[k] === null ? '' : String(q[k]); }); return o; });
+    s.segments = (f.segments || []).map(function (g) { var n = newSeg(['straight', 'curve', 'incline', 'spiral', 'screw', 'bucket'].indexOf(g.type) >= 0 ? g.type : 'straight'); Object.keys(n).forEach(function (k) { if (g[k] !== undefined) n[k] = String(g[k]); }); return n; });
+  }
   function importJson(file) {
     var rd = new FileReader();
     rd.onerror = function () { alert('Could not read that file.'); };
@@ -1117,22 +1170,16 @@
         var j = JSON.parse(rd.result);
         var f = j && j.schema === 'ultraplast-conveyor-planner/project/1' && j.formState ? j.formState : (j && j.unitSystem && j.layout !== undefined ? j : null);
         if (!f) throw new Error('Not an Ultraplast Planner project file.');
-        var s = fresh();
-        s.unitSystem = C.validSystem(f.unitSystem);
-        Object.keys(s.values).forEach(function (k) { if (f[k] !== undefined) s.values[k] = typeof s.values[k] === 'boolean' ? !!f[k] : String(f[k]); });
-        s.conditions = Array.isArray(f.conditions) ? f.conditions.map(String) : [];
-        s.obstacles = (f.obstacles || []).map(function (o) { return { name: String(o.name || ''), x: String(o.x || ''), y: String(o.y || ''), w: String(o.w || ''), d: String(o.d || '') }; });
-        s.equipment = (f.equipment || []).map(function (q) { var o = { type: C.EQUIP_TYPES[q.type] ? q.type : 'other', name: String(q.name || ''), side: q.side === 'right' ? 'right' : 'left', rating: String(q.rating || ''), note: String(q.note || '') }; Object.keys(C.EQUIP_KINDS).forEach(function (k) { o[k] = q[k] === undefined || q[k] === null ? '' : String(q[k]); }); return o; });
-        s.segments = (f.segments || []).map(function (g) { var n = newSeg(['straight', 'curve', 'incline', 'spiral', 'screw', 'bucket'].indexOf(g.type) >= 0 ? g.type : 'straight'); Object.keys(n).forEach(function (k) { if (g[k] !== undefined) n[k] = String(g[k]); }); return n; });
+        var s = fresh(); formInto(s, f);
         s.suggested = {}; s.advanced = !!f.advanced; s.step = 1; s.maxStep = 4; s.dirty = true;
-        state = s; syncHeader(); render();
+        state = s; syncHeader(); render(); if (window.UCPLive && window.UCPLive.renew) window.UCPLive.renew();
       } catch (e) { alert('Could not load project: ' + e.message); }
     };
     rd.readAsText(file);
   }
   function reset(ask) {
     if (ask && state.dirty && !window.confirm('Start a new project? Everything you entered will be cleared (nothing is saved on this device).')) return;
-    state = fresh(); syncHeader(); render();
+    state = fresh(); syncHeader(); render(); if (window.UCPLive && window.UCPLive.renew) window.UCPLive.renew();
   }
   function syncHeader() {
     $$('input[name="units"]').forEach(function (r) { r.checked = r.value === state.unitSystem; }); syncUnitLabel();
@@ -1165,7 +1212,7 @@
     if (has && id !== 'straight' && !window.confirm('Changing the layout replaces your segment list. Continue?')) { $$('input[name="layout"]').forEach(function (r) { r.checked = r.value === state.values.layout; }); return; }
     state.values.layout = id;
     state.segments = (TEMPLATES[id] || []).map(function (t) { return newSeg(t[0], t[1]); });
-    $$('.lay').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').value === id); });
+    $$('.lay:not(.ctype)').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').value === id); });
     live();
   }
 
@@ -1220,7 +1267,8 @@
   function onChange(e) {
     var t = e.target; state.dirty = true;
     if (t.getAttribute && t.getAttribute('data-fix')) { fixApply(t); return; }
-    if (t.getAttribute('data-name') === 'layout') { applyLayout(t.value); if (state.step === 4) { $('#routeBox').innerHTML = routeHtml(); } return; }
+    if (t.getAttribute('data-ctype')) { applyCtype(t.getAttribute('data-ctype')); return; }
+    if (t.getAttribute('data-name') === 'layout') { applyLayout(t.value); refreshCtype(); if (state.step === 4) { $('#routeBox').innerHTML = routeHtml(); } return; }
     var n = t.getAttribute('data-name'); if (n && t.tagName === 'SELECT') { state.values[n] = t.value; if (state.suggested[n]) delete state.suggested[n]; live(); }
     if (n === 'weight' || n === 'weightUnit') autoFromWeight();
     if (t.id === 'qfProduct') { var pp = (P.presets || []).filter(function (x) { return x.id === t.value; })[0]; if (pp) applyPreset(pp, true); return; }
@@ -1316,7 +1364,7 @@
         if (res.warnings && res.warnings.length && window.console) console.warn('Sheet data notes:', res.warnings);
       }
       bind(); syncHeader(); render(false);
-      document.documentElement.classList.add('js-ready');
+      document.documentElement.classList.add('js-ready'); LIVEHOOK.ready = true;
     };
     if (SH && CFG.sheets) SH.load(CFG.sheets, P).then(go0, function () { go0(null); }); else go0(null);
   }
@@ -1326,6 +1374,27 @@
     var so = co.social || {}, l = Object.keys(so).map(function (k) { return '<a href="' + esc(so[k]) + '" target="_blank" rel="noopener">' + ({facebook:'Facebook',instagram:'Instagram',linkedin:'LinkedIn',youtube:'YouTube'}[k] || k) + '</a>'; }).join(' &middot; ');
     el.innerHTML = s + (l ? '<br>' + l : '');
   })();
+  /* ---- Live phone control hook (used by live.js). Carries only the planner inputs: no contact details, no results. ---- */
+  function liveSnap() {
+    var r = raw(); delete r.suggestedFields;
+    return { f: r, mv: JSON.parse(JSON.stringify(state.moveDelta)), hy: JSON.parse(JSON.stringify(state.hydDelta)), tk: truckSel ? JSON.parse(JSON.stringify(truckSel)) : null };
+  }
+  function liveApply(p, first) {
+    if (!p || !p.f) return;
+    var before = JSON.stringify(liveSnap()), s = fresh(); formInto(s, p.f);
+    state.unitSystem = s.unitSystem; state.values = s.values; state.conditions = s.conditions; state.obstacles = s.obstacles; state.equipment = s.equipment; state.segments = s.segments; state.advanced = s.advanced;
+    var mv = p.mv || {}; state.moveDelta = { drive: +mv.drive || 0, side: +mv.side || 0, turn: +mv.turn || 0 }; state.hydDelta = p.hy && typeof p.hy === 'object' ? p.hy : {}; truckSel = p.tk || null;
+    if (first) { state.maxStep = 4; state.step = Math.min(state.step, 4); }
+    var after = liveSnap(), bj = JSON.parse(before), changedIn = JSON.stringify(bj.f) !== JSON.stringify(after.f), changedOth = JSON.stringify([bj.mv, bj.hy, bj.tk]) !== JSON.stringify([after.mv, after.hy, after.tk]);
+    state.dirty = true;
+    if (!changedIn && !changedOth && !first) return;
+    try {
+      if (changedIn || first) { syncHeader(); if (state.step === 5) { var y = window.scrollY; renderResults(); window.scrollTo(0, y); } else render(false); }
+      else if (state.step === 5) { fillMovPanel(); movRefresh3d(); fillHydPanels(); hydRefresh3d(); }
+    } catch (e) { state.step = Math.min(state.step, 4); render(false); }
+  }
+  var LIVEHOOK = { ready: false, snapshot: liveSnap, apply: liveApply };
+  window.UCPLiveHook = LIVEHOOK;
   window.UCPApp = { state: function () { return state; }, raw: raw, refresh: function () { try { render(); if (state.step < 5) live(); } catch (e) { /* ignore */ } } };
   if (OPT) OPT.onChange(function () { window.UCPApp.refresh(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

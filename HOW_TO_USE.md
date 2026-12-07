@@ -104,3 +104,22 @@ Two more segment types, for the conveyor types in the Ultraplast types chart (Be
 - Bucket elevator: lift height is required; casing width, casing depth and bucket pitch are optional. Drawn as a vertical casing with boot, head, chute and buckets.
 - They appear in 3D, plan, floor layout, side elevation, plant layout, component schedule, report, BOM and DXF. Example: `examples/screw-and-bucket-elevator.json`.
 - Limits: indicative models only. The tool does not select or size the screw, buckets, drive, casing or capacity. Product simulation is switched off for routes that contain them, and the result says "Engineering review required". The recommendation is "Custom / engineered".
+
+## Phone control by QR code (new)
+Watch and change the conveyor you are building on the PC from a phone, live.
+1. On the PC, build or load your conveyor, then press **Phone control (QR)** in the header. A QR code appears (a small QR chip also stays at the bottom-left; click it to enlarge).
+2. Scan the QR code with the phone camera. The planner opens on the phone with the same conveyor.
+3. Change anything on either device: dimensions, angles, segments, units, the movable position sliders, hydraulic height, the loading truck. The other device follows within about a second. Each device keeps its own 3D camera angle and its own current step.
+4. **Stop phone control** ends it. **Reset** or **Load JSON** starts a new project and makes a **new QR code**; the old phone link stops working.
+- Needs the backend (the same service as login). You must be logged in on the PC. The phone does not need to log in: the random link is the key, so share it only with people you trust.
+- Only the conveyor inputs are shared. Contact details, results and prices are never sent. The link ends after 12 hours without changes. Nothing is saved in the browser (localStorage).
+- If you type on one device while the other changes, your own typing wins; the other change is applied a moment after you stop.
+- The backend needs the updated files (`schema.sql`, `lib/app.js`, `lib/store.js`, `lib/crypto.js`). The table is created automatically.
+
+## Conveyor type cards and roller conveyor (new)
+Step 1 now has a **Conveyor type** row, matching the Ultraplast types chart: **Automatic, Belt, Plastic modular, Inclined, Roller, Slat chain, Bucket elevator, Screw conveyor**.
+- Belt, Plastic modular, Roller and Slat chain set the existing **Conveyor category** (you can still change it in step 4, e.g. to a gravity or curved roller). **Automatic** lets the tool recommend from your product and conditions.
+- **Inclined** sets the Inclined layout and category. **Bucket elevator** and **Screw conveyor** set the route layout. Changing type or layout replaces the segment list after asking you.
+- **Roller conveyors are now drawn**: rollers across the width at a pitch, in the 3D view, plan, side elevation, DXF/SVG and schedule. Enter **Roller pitch** and **Roller diameter** in step 4 (tick Advanced) or leave them blank: blank sizes are drawn as grey placeholders and noted. An unpowered gravity roller has no motor.
+- The tool does not select or size rollers, frame, drive or capacity: "Engineering review required". Rollers on curved sections are drawn straight, not tapered.
+- Example files: `examples/roller-conveyor.json`, `examples/gravity-roller-conveyor.json`.

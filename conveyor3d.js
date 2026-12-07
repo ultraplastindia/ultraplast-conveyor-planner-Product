@@ -207,18 +207,34 @@
     // belt slab (top strips carry the moving slat lines and direction arrows)
     sc.beltRgb = inp.beltRgb && inp.beltRgb.length === 3 ? inp.beltRgb : COL.belt;
     var belt = extrude(sts, [[-hw, -bt], [hw, -bt], [hw, 0], [-hw, 0]], sc.beltRgb, { tag: 'belt' });
+    var RL = inp.roller && inp.roller.on ? inp.roller : null;   // roller conveyor: rollers are drawn instead of a belt slab (indicative)
     belt.sides.forEach(function (row, k) {
-      if (inBulkRow(k)) return;
+      if (inBulkRow(k) || RL) return;
       row.forEach(function (q, e) { sc.polys.push(q); });
       var A = sts[k], B = sts[k + 1], q = row[2];
       q.top = { s0: A.s, s1: B.s, aL: at3(A, 0, hw, 0), aR: at3(A, 0, -hw, 0), bL: at3(B, 0, hw, 0), bR: at3(B, 0, -hw, 0) };
       q.p = [q.top.aL, q.top.aR, q.top.bR, q.top.bL]; q.cen = centroid(q.p);
     });
-    belt.caps.forEach(function (q) { sc.polys.push(q); });
+    if (!RL) belt.caps.forEach(function (q) { sc.polys.push(q); });
     sc.slat = pos(inp.pitchMm) ? inp.pitchMm / 1000 : IND.slat;
     if (total / sc.slat > 500) sc.slat = total / 500;
     var nArrows = Math.max(1, Math.min(8, Math.round(total / 1.5)));
     for (i = 0; i < nArrows; i++) { var sa = total * (i + 0.5) / nArrows; if (bulkRanges.some(function (r) { return sa > r[0] && sa < r[1]; })) continue; sc.arrows.push({ s: sa, size: Math.max(0.03, Math.min(0.15, W_ * 0.22)) }); }
+
+    // rollers of a roller conveyor (indicative): diameter and pitch are only what was typed, otherwise grey placeholders
+    sc.roller = null;
+    if (RL) {
+      var rDia = pos(RL.diaMm) ? RL.diaMm / 1000 : 0.05, rPit = pos(RL.pitchMm) ? RL.pitchMm / 1000 : 0.1, rPh = !(pos(RL.diaMm) && pos(RL.pitchMm)), rs = [], rsum = 0;
+      if (rPit < rDia * 1.05) rPit = rDia * 1.05;
+      if (total / rPit > 260) { rPit = total / 260; sc.notes.push('Roller pitch was widened in the drawing so that the model stays light; the real pitch is defined by Ultraplast engineering.'); }
+      for (var rsx = rPit / 2; rsx < total; rsx += rPit) { if (bulkRanges.some(function (r) { return rsx > r[0] && rsx < r[1]; })) continue; rs.push(rsx); }
+      rs.forEach(function (rsv) {
+        var pr = track.at(rsv), tt = norm([pr.tx, pr.ty, pr.tz]), f0 = frameFrom([pr.x, pr.y, pr.z], tt), c0 = frameFrom(add(f0.p, mul(f0.u, -rDia / 2)), tt); c0.l = f0.l; c0.u = f0.u;
+        cylinder(c0, rDia / 2, -hw + 0.004, hw - 0.004, COL.roller, { tag: 'belt' }).forEach(function (q) { sc.polys.push(q); });
+      });
+      sc.roller = { diaM: rDia, pitchM: rPit, positions: rs, count: rs.length, placeholder: rPh, powered: RL.powered !== false, name: RL.name || 'Roller conveyor', diaEntered: pos(RL.diaMm), pitchEntered: pos(RL.pitchMm) };
+      sc.notes.push('Roller conveyor: ' + rs.length + ' rollers are drawn at ' + fmtMm(rPit * 1000) + ' pitch, ' + fmtMm(rDia * 1000) + ' diameter' + (rPh ? ' (grey placeholders - not entered; Ultraplast engineering defines roller size, pitch, frame and drive)' : ' (as entered)') + '. Rollers on curved sections are drawn straight, not tapered.');
+    }
 
     // side frame + guide rails (indicative)
     var slopedRoute = (path.details || []).some(function (d) { return (d.type === 'incline' && !d.bucket && !d.screw) || d.spiral || d.hyd; }), showGuide = !slopedRoute || !!inp.guideRails;   // inclined / declined / hydraulic / spiral conveyors get guide + hand rails only when the user enables them
@@ -233,19 +249,20 @@
 
     // end rollers (idler at the inlet, drive at the discharge) + motor (indicative)
     var fS = sts[0], fE = sts[sts.length - 1];
-    [fS, fE].forEach(function (fr) {
+    if (!RL) [fS, fE].forEach(function (fr) {
       var c = frameFrom(add(fr.p, mul(fr.u, -(bt + R))), fr.t); c.l = fr.l; c.u = fr.u;
       cylinder(c, R, -hw - 0.01, hw + 0.01, COL.roller, { tag: 'drive' }).forEach(function (q) { sc.polys.push(q); });
     });
     var equipIn = (inp.equip || []).filter(function (e) { return e && EQ[e.type]; }), userMotor = equipIn.some(function (e) { return e.type === 'motor'; });
-    if (!userMotor) obox(fE.p, fE.t, fE.l, fE.u, [-0.30, -0.04], [hw + thk + 0.02, hw + thk + 0.18], [-0.20, -0.04], COL.motor, { tag: 'drive' }).forEach(function (q) { sc.polys.push(q); });
+    var noMotorBox = userMotor || !!(RL && RL.powered === false);   // an unpowered (gravity) roller conveyor has no drive
+    if (!noMotorBox) obox(fE.p, fE.t, fE.l, fE.u, [-0.30, -0.04], [hw + thk + 0.02, hw + thk + 0.18], [-0.20, -0.04], COL.motor, { tag: 'drive' }).forEach(function (q) { sc.polys.push(q); });
 
     // support legs (indicative spacing unless configured)
     var spacing = pos(inp.legSpacingMm) ? inp.legSpacingMm / 1000 : IND.legSpacing, legPos = [];
     if (total < 0.6) legPos = [total / 2]; else { var nSeg = Math.max(1, Math.ceil((total - 0.5) / spacing)); for (i = 0; i <= nSeg; i++) legPos.push(0.25 + (total - 0.5) * i / nSeg); }
     sc.legCount = 0; sc.legs = []; sc.rollerR = R; sc.hw = hw; sc.thk = thk; sc.fd = fd; sc.guideH = showGuide ? gH : 0; sc.guideOn = showGuide; sc.slopedRoute = slopedRoute;
     if (slopedRoute && !showGuide) sc.notes.push('Side guide rails and hand rails are not drawn: this route has an incline, decline, hydraulic stand or spiral, and the option "Side guide rails required" is off. Tick it in step 3 (Washdown, guarding and safety) to add them.');
-    sc.motorBox = userMotor ? null : { p: fE.p, t: fE.t, l: fE.l, u: fE.u, rt: [-0.30, -0.04], rl: [hw + thk + 0.02, hw + thk + 0.18], ru: [-0.20, -0.04] };
+    sc.motorBox = noMotorBox ? null : { p: fE.p, t: fE.t, l: fE.l, u: fE.u, rt: [-0.30, -0.04], rl: [hw + thk + 0.02, hw + thk + 0.18], ru: [-0.20, -0.04] };
     sc.obstacles = (inp.obstacles || []).filter(function (b) { return pos(b.w) && pos(b.d) && num(b.x) && num(b.y); }).map(function (b, i) { return { x: b.x, y: b.y, w: b.w, d: b.d, h: IND.obstacleH, name: b.name || 'Obstacle ' + (i + 1) }; });
     var hydSeg = details.filter(function (d) { return d.type === 'incline' && d.hyd && pos(Math.abs(d.rise)); }), hydRanges = hydSeg.map(function (d) { return [track.cum[d.p0], track.cum[d.p1]]; });
     var spiralSeg = details.filter(function (d) { return d.spiral && d.centre; }), spiralRanges = spiralSeg.map(function (d) { return [track.cum[d.p0], track.cum[d.p1]]; });
@@ -655,8 +672,8 @@
     dim(add(at3(fS, -0.3, hw, 0), [0, 0, 0.002]), add(at3(fS, -0.3, -hw, 0), [0, 0, 0.002]), 'Belt width ' + fmtMm(W_ * 1000) + (wEntered ? '' : ' (not entered)'), wEntered ? 'entered' : 'ind', { off: [0, -10] });
     tag(add(at3(fS, -0.45, 0, 0.12), [0, 0, 0]), 'IN', 'io'); tag(add(at3(fE, 0.45, 0, 0.12), [0, 0, 0]), 'OUT', 'io');
     if (detail) {
-      tag(add(at3(fE, 0, hw + thk + 0.1, -0.12), [0, 0, 0]), userMotor ? 'Drive end (indicative)' : 'Drive end + motor (indicative)', 'ind');
-      tag(add(at3(fS, 0, -hw - thk - 0.05, -0.12), [0, 0, 0]), 'Idler end (indicative)', 'ind');
+      tag(add(at3(fE, 0, hw + thk + 0.1, -0.12), [0, 0, 0]), (RL && RL.powered === false) ? 'Discharge end (unpowered, indicative)' : userMotor ? 'Drive end (indicative)' : 'Drive end + motor (indicative)', 'ind');
+      tag(add(at3(fS, 0, -hw - thk - 0.05, -0.12), [0, 0, 0]), (RL && RL.powered === false) ? 'Inlet end (indicative)' : 'Idler end (indicative)', 'ind');
       var zS = fS.p[2], zE = fE.p[2], offW = hw + thk + 0.35, lS = fS.l, lE = fE.l;
       if (zS > 0.15) dim([fS.p[0] + lS[0] * offW, fS.p[1] + lS[1] * offW, 0], [fS.p[0] + lS[0] * offW, fS.p[1] + lS[1] * offW, zS], 'Inlet ' + fmtMm(zS * 1000) + (base.basis === 'illustrative' ? ' (illustrative)' : ''), base.basis === 'illustrative' ? 'ind' : 'entered', { off: [-4, 0] });
       if (zE > 0.15 && Math.abs(zE - zS) > 0.02) dim([fE.p[0] + lE[0] * offW, fE.p[1] + lE[1] * offW, 0], [fE.p[0] + lE[0] * offW, fE.p[1] + lE[1] * offW, zE], 'Discharge ' + fmtMm(zE * 1000), 'calc', { off: [-4, 0] });

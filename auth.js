@@ -118,9 +118,16 @@
   function init(config, opts) {
     cfg = config || {}; opts = opts || {}; if (opts.fetch) fetchImpl = opts.fetch;
     var enabled = !!(cfg.endpoint) && cfg.enabled !== false; if (!enabled || typeof document === 'undefined') return Promise.resolve({ enabled: false });
+    var lv = typeof location !== 'undefined' ? /[?&]live=([A-Za-z0-9_-]{20,64})(?:&|$)/.exec(location.search) : null;
+    if (lv) {   // a phone opened from a Phone-control QR code: the unguessable session id in the link lets it in, but only while that session is valid
+      return api('GET', '/live/get', { id: lv[1], since: 0 }).then(function (r) { if (r.ok) { if (window.UCPOptional) window.UCPOptional.set((r.body.ui || {}).hiddenFields); return { enabled: true, user: null, live: true }; } return init2(); });
+    }
+    return init2();
+    function init2() {
     token = store('get'); showGate('');
     if (!token) return Promise.resolve({ enabled: true, user: null });
     return api('GET', '/auth/me').then(function (r) { if (r.ok && r.body.user) { user = r.body.user; if (window.UCPOptional) window.UCPOptional.set((r.body.ui || {}).hiddenFields); hideGate(); installBar(); return { enabled: true, user: user }; } token = ''; store('clear'); return { enabled: true, user: null }; });
+    }
   }
   return { init: init, api: api, validateRegister: validateRegister, logout: logout, user: function () { return user; }, isLocked: function () { return locked; } };
 });

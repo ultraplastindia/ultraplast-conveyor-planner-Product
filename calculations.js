@@ -47,7 +47,7 @@
     workingHeight: 'mm', inletHeight: 'mm', dischargeHeight: 'mm',
     prodLength: 'mm', prodWidth: 'mm', prodHeight: 'mm', gap: 'mm',
     temperature: 'temp', speed: 'speed',
-    beltWidth: 'mm', routeLength: 'm', pitch: 'mm', pulleyDia: 'mm', centreDistance: 'm',
+    beltWidth: 'mm', routeLength: 'm', pitch: 'mm', pulleyDia: 'mm', rollerPitch: 'mm', rollerDia: 'mm', centreDistance: 'm',
     rate: 'num', hoursPerDay: 'num', shifts: 'num', lanes: 'num', transfers: 'num',
     infeedPoints: 'num', dischargePoints: 'num', drives: 'num', sprocketTeeth: 'num',
     weight: 'weight', maxWeight: 'weight'
@@ -178,7 +178,7 @@
   }
 
   /* --------------------------------------------------------------- validate */
-  var POSITIVE = ['floorLength', 'floorWidth', 'workingHeight', 'prodLength', 'prodWidth', 'prodHeight', 'weight', 'maxWeight', 'rate', 'speed', 'beltWidth', 'routeLength', 'pitch', 'pulleyDia', 'centreDistance'];
+  var POSITIVE = ['floorLength', 'floorWidth', 'workingHeight', 'prodLength', 'prodWidth', 'prodHeight', 'weight', 'maxWeight', 'rate', 'speed', 'beltWidth', 'routeLength', 'pitch', 'pulleyDia', 'rollerPitch', 'rollerDia', 'centreDistance'];
   var NON_NEGATIVE = ['startX', 'startY', 'endX', 'endY', 'inletHeight', 'dischargeHeight', 'gap', 'transfers', 'infeedPoints', 'dischargePoints'];
   var INTEGER_MIN1 = ['lanes', 'drives', 'sprocketTeeth', 'shifts'];
   var LABELS = {
@@ -187,14 +187,14 @@
     prodWidth: 'Product width', prodHeight: 'Product height', weight: 'Product weight', maxWeight: 'Maximum product weight',
     gap: 'Product gap', temperature: 'Product temperature', rate: 'Throughput', speed: 'Conveying speed', hoursPerDay: 'Operating hours per day',
     shifts: 'Shifts per day', beltWidth: 'Conveyor width', routeLength: 'Route length', lanes: 'Number of lanes', transfers: 'Transfer points',
-    infeedPoints: 'Infeed points', dischargePoints: 'Discharge points', pitch: 'Belt/chain pitch', pulleyDia: 'Pulley/sprocket diameter',
+    infeedPoints: 'Infeed points', dischargePoints: 'Discharge points', pitch: 'Belt/chain pitch', pulleyDia: 'Pulley/sprocket diameter', rollerPitch: 'Roller pitch', rollerDia: 'Roller diameter',
     centreDistance: 'Centre distance', drives: 'Number of drives', sprocketTeeth: 'Sprocket teeth'
   };
   var STEP_OF = {
     floorLength: 1, floorWidth: 1, workingHeight: 1, startX: 1, startY: 1, endX: 1, endY: 1, inletHeight: 1, dischargeHeight: 1,
     prodLength: 2, prodWidth: 2, prodHeight: 2, weight: 2, maxWeight: 2, gap: 2, temperature: 2,
     rate: 3, speed: 3, hoursPerDay: 3, shifts: 3,
-    beltWidth: 4, routeLength: 4, lanes: 4, transfers: 4, infeedPoints: 4, dischargePoints: 4, pitch: 4, pulleyDia: 4, centreDistance: 4, drives: 4, sprocketTeeth: 4
+    beltWidth: 4, routeLength: 4, lanes: 4, transfers: 4, infeedPoints: 4, dischargePoints: 4, pitch: 4, pulleyDia: 4, rollerPitch: 4, rollerDia: 4, centreDistance: 4, drives: 4, sprocketTeeth: 4
   };
 
   function validate(inp) {

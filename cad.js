@@ -28,7 +28,7 @@
     TRUCK: [4, 'CONTINUOUS', '#1f5f9f', 0.3], TRUCK_IND: [8, 'DASHED', '#777', 0.25], TRUCK3D: [4, 'CONTINUOUS', '#1f5f9f', 0.1],
     TRENCH: [3, 'CONTINUOUS', '#2e7d32', 0.2], FLOW: [7, 'CONTINUOUS', '#111', 0.3], FLOOR_IND: [8, 'DASHED', '#888', 0.25],
     OUTLINE: [7, 'CONTINUOUS', '#111', 0.5], FRAME_IND: [8, 'CONTINUOUS', '#777', 0.25], GUIDE_IND: [8, 'CONTINUOUS', '#999', 0.18],
-    SUPPORT_IND: [8, 'CONTINUOUS', '#777', 0.25], DRIVE_IND: [6, 'CONTINUOUS', '#a0285a', 0.25], CENTRE: [1, 'CENTER', '#c0392b', 0.18],
+    SUPPORT_IND: [8, 'CONTINUOUS', '#777', 0.25], ROLLER_IND: [8, 'CONTINUOUS', '#555', 0.2], DRIVE_IND: [6, 'CONTINUOUS', '#a0285a', 0.25], CENTRE: [1, 'CENTER', '#c0392b', 0.18],
     FLOOR: [8, 'CONTINUOUS', '#888', 0.35], OBSTACLE: [3, 'DASHED', '#2e7d32', 0.25], PRODUCT: [30, 'CONTINUOUS', '#b9770e', 0.25],
     DIM_ENTERED: [7, 'CONTINUOUS', '#111', 0.13], DIM_CALC: [1, 'CONTINUOUS', '#c0392b', 0.13], DIM_IND: [8, 'CONTINUOUS', '#888', 0.13],
     TEXT: [7, 'CONTINUOUS', '#111', 0.13], TITLE: [7, 'CONTINUOUS', '#111', 0.35], MODEL3D: [7, 'CONTINUOUS', '#444', 0.1], BELT3D: [5, 'CONTINUOUS', '#345', 0.1],
@@ -180,7 +180,8 @@
     (sc.bulk || []).forEach(function (b) { bulkPlan(P, b, { dims: true, tH: 120 }); });
     P.poly(sts.map(function (s) { return [s.p[0] * MM, s.p[1] * MM]; }), false, 'CENTRE');
     sc.legs.forEach(function (g) { [1, -1].forEach(function (sg) { var c = [g.x + g.l[0] * g.off * sg, g.y + g.l[1] * g.off * sg]; P.poly(rect(c, g.t, g.l, -g.sec, g.sec, -g.sec, g.sec), true, 'SUPPORT_IND'); }); });
-    [fS, fE].forEach(function (f) { P.poly(rect(f.p, f.t, f.l, -sc.rollerR, sc.rollerR, -hw - 0.01, hw + 0.01), true, 'DRIVE_IND'); });
+    if (!sc.roller) [fS, fE].forEach(function (f) { P.poly(rect(f.p, f.t, f.l, -sc.rollerR, sc.rollerR, -hw - 0.01, hw + 0.01), true, 'DRIVE_IND'); });
+    if (sc.roller) sc.roller.positions.forEach(function (rs) { var pr = sc.track.at(rs), tl = Math.hypot(pr.tx, pr.ty) || 1, tH = [pr.tx / tl, pr.ty / tl], lH = [-tH[1], tH[0]], rr = sc.roller.diaM / 2; P.poly(rect([pr.x, pr.y], tH, lH, -rr, rr, -hw + 0.004, hw - 0.004), true, 'ROLLER_IND'); });   // rollers (plan, indicative)
     var mb = sc.motorBox; if (mb) P.poly(rect(mb.p, mb.t, mb.l, mb.rt[0], mb.rt[1], mb.rl[0], mb.rl[1]), true, 'DRIVE_IND');
     var ph = (pos(prod.alongMm) && pos(prod.acrossMm)) ? { a: prod.alongMm / MM, b: prod.acrossMm / MM, h: pos(prod.heightMm) ? prod.heightMm / MM : null } : null;
     if (ph) { var s0 = Math.min(0.15 + ph.a / 2, sc.track.length / 2), pt = sc.track.at(s0), tH = [pt.tx, pt.ty], lH = [-tH[1], tH[0]]; P.poly(rect([pt.x, pt.y], tH, lH, -ph.a / 2, ph.a / 2, -ph.b / 2, ph.b / 2), true, 'PRODUCT'); P.text([pt.x * MM, (pt.y + ph.b / 2) * MM + 0], 'Product ' + Math.round(ph.a * MM) + ' x ' + Math.round(ph.b * MM) + ' mm', 0, 'PRODUCT', { rel: true }); }
@@ -267,6 +268,7 @@
     if (sc.guideOn !== false) bulkRunsPoly(E, top.map(function (p) { return [p[0], p[1] + 15 + sc.guideH * MM]; }), 'GUIDE_IND', sts, bulkR);
     (sc.bulk || []).forEach(function (b) { bulkSide(E, b, sh, sc); });
     (sc.spirals || []).forEach(function (q) { var d0 = M.inp.path.details[q.seg - 1], xm = sh.at((sc.track.cum[d0.p0] + sc.track.cum[d0.p1]) / 2) * MM, cw = q.colR * MM; E.poly([[xm - cw, 0], [xm + cw, 0], [xm + cw, q.colTop * MM], [xm - cw, q.colTop * MM]], true, 'SUPPORT_IND'); E.text([xm, q.colTop * MM + 120], 'S' + q.seg + ' spiral centre column (IND) - helix developed along the route', 0, 'DIM_IND', { rel: true, mid: true }); });
+    if (sc.roller) sc.roller.positions.forEach(function (rs) { var pr = sc.track.at(rs); E.circle([sh.at(rs) * MM, (pr.z - sc.roller.diaM / 2) * MM], sc.roller.diaM / 2 * MM, 'ROLLER_IND'); });   // rollers (side, indicative)
     sc.legs.forEach(function (g) { var x = sh.at(g.s) * MM, s = g.sec * MM; E.poly([[x - s, 0], [x + s, 0], [x + s, g.zb * MM], [x - s, g.zb * MM]], true, 'SUPPORT_IND'); });
     (sc.hyd || []).forEach(function (h, i) {   // hydraulic stands (side)
       if (h.style === 'mobile') return;   // base plate, barrel, chrome rod, saddle, cross-beam (twin stands)
@@ -497,8 +499,15 @@
     add('Belt / chain width', mmS(g.widthM) + ' mm', wKind, wKind === E ? '' : 'Engineering confirms the width');
     add('Frame width (outside)', mmS(2 * (sc.hw + sc.thk)) + ' mm', wKind === E ? Cc : I, 'belt width + frame thickness each side');
     add('Frame depth', mmS(g.frameDepth) + ' mm', I, 'placeholder section');
+    if (sc.roller) {
+      add('Conveyor type', sc.roller.name + (sc.roller.powered ? '' : ' (unpowered)'), E, 'selected / recommended category; the tool does not size it');
+      add('Roller diameter', mmS(sc.roller.diaM) + ' mm', sc.roller.diaEntered ? E : I, sc.roller.diaEntered ? '' : 'grey placeholder - engineering defines');
+      add('Roller pitch (centre to centre)', mmS(sc.roller.pitchM) + ' mm', sc.roller.pitchEntered ? E : I, sc.roller.pitchEntered ? '' : 'grey placeholder - engineering defines');
+      add('Rollers drawn', sc.roller.count + ' off', I, 'quantity from pitch; curved sections drawn straight');
+    } else {
     add('Belt thickness', mmS(sc.thk) + ' mm', I, 'placeholder');
     add('End roller / sprocket diameter', mmS(2 * sc.rollerR) + ' mm', I, 'not sized from pitch / teeth here');
+    }
     add('Route length', mmS(g.totalM) + ' mm', Cc, '');
     var legs = sc.legs || [], lz = legs.map(function (l) { return l.zb; });
     if (legs.length) { add('Support legs', legs.length + ' off', I, 'quantity from spacing'); add('Leg spacing', mmS(pos(inp.legSpacingMm) ? inp.legSpacingMm / 1000 : 1.5) + ' mm', pos(inp.legSpacingMm) ? E : I, ''); add('Leg height range (floor to frame)', mmS(Math.min.apply(null, lz)) + ' - ' + mmS(Math.max.apply(null, lz)) + ' mm', Cc, 'from the route heights'); add('Leg section (square)', '40 mm', I, 'placeholder'); }
