@@ -87,7 +87,7 @@
   }
   function fail(r) {
     if (r.status === 404) { end('This conveyor project link has ended or is not valid.'); return; }
-    fails++; setState(fails > 2 ? 'retry' : 'on');
+    fails++; setState(fails > 2 ? 'retry' : 'on', fails > 2 ? ('Not saving - ' + (r && r.status ? 'server said ' + r.status + (r.body && r.body.error ? ': ' + r.body.error : '') : 'no connection') + '. Retrying...') : '');
   }
   function startLoop() { clearInterval(timer); timer = setInterval(tick, POLL_MS); }
   function stopLoop() { clearInterval(timer); timer = null; }
@@ -166,7 +166,7 @@
   /* ---------------------------------------------------------------- UI */
   function setState(s, m) { state = s === 'on' && state === 'ended' ? 'ended' : s; msg = m || ''; paint(); }
   function statusText() {
-    var base = ({ on: canEdit ? 'Connected - changes sync both ways' : 'Connected - view only', retry: 'Reconnecting...', starting: 'Starting...', joining: 'Connecting...', ended: msg || 'Project link ended', nobackend: 'Phone monitoring needs the Ultraplast backend (set the login endpoint in config.js).', login: 'Please log in first, then try again.', error: msg || 'Could not start phone monitoring.', off: msg || '' })[state] || '';
+    var base = ({ on: canEdit ? 'Connected - changes sync both ways' : 'Connected - view only', retry: msg || 'Reconnecting...', starting: 'Starting...', joining: 'Connecting...', ended: msg || 'Project link ended', nobackend: 'Phone monitoring needs the Ultraplast backend (set the login endpoint in config.js).', login: 'Please log in first, then try again.', error: msg || 'Could not start phone monitoring.', off: msg || '' })[state] || '';
     if (state === 'on' && savedAt) base += ' - saved ' + hhmmss(savedAt);
     return base;
   }
