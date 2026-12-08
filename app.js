@@ -604,7 +604,7 @@
     h.push(enquiryHtml());
     if (sim) { sim.destroy(); sim = null; } if (view3) { view3.destroy(); view3 = null; } planStarted = false;
     wrap.innerHTML = h.join(''); convDom(wrap); if (window.UCPLive && window.UCPLive.generated) { try { window.UCPLive.generated(wrap); } catch (e) { /* phone monitoring is optional */ } }
-    start3d(inp, res); fillHydPanels(); fillMovPanel(); if (costEnabled()) initCost(inp, res);
+    var k3 = keep3; keep3 = null; start3d(inp, res, k3 ? { startTime: k3.startTime, view: k3.view } : undefined); if (k3 && view3 && !k3.playing) view3.pause(); fillHydPanels(); fillMovPanel(); if (costEnabled()) initCost(inp, res);
     updateEnquiryStatus();
     collapseResults(wrap);
   }
@@ -932,6 +932,7 @@
     };
     for (var k in extra) o[k] = extra[k]; return o;
   }
+  var keep3 = null;
   function start3d(inp, res, extra) {
     var host = $('#v3dHost'); if (!host) return;
     var plan = simPlan(inp, res);
@@ -1389,7 +1390,7 @@
     state.dirty = true;
     if (!changedIn && !changedOth && !first) return;
     try {
-      if (changedIn || first) { syncHeader(); if (state.step === 5) { var y = window.scrollY, md = state.moveDelta, hd = state.hydDelta; renderResults(); state.moveDelta = md; state.hydDelta = hd; if (JSON.stringify(md) !== '{"drive":0,"side":0,"turn":0}' || Object.keys(hd).length) { try { fillMovPanel(); movRefresh3d(); fillHydPanels(); hydRefresh3d(); } catch (x) { /* panels are optional */ } } window.scrollTo(0, y); } else render(false); }
+      if (changedIn || first) { syncHeader(); if (state.step === 5) { var y = window.scrollY, md = state.moveDelta, hd = state.hydDelta; try { if (view3) { var st3 = view3.state(); keep3 = { startTime: st3.time, view: view3.view(), playing: st3.playing }; } } catch (x3) { keep3 = null; } renderResults(); state.moveDelta = md; state.hydDelta = hd; if (JSON.stringify(md) !== '{"drive":0,"side":0,"turn":0}' || Object.keys(hd).length) { try { fillMovPanel(); movRefresh3d(); fillHydPanels(); hydRefresh3d(); } catch (x) { /* panels are optional */ } } window.scrollTo(0, y); } else render(false); }
       else if (state.step === 5) { fillMovPanel(); movRefresh3d(); fillHydPanels(); hydRefresh3d(); }
     } catch (e) { state.step = Math.min(state.step, 4); render(false); }
   }

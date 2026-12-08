@@ -1126,6 +1126,7 @@
     /* ---- sizing ---- */
     function resize() {
       var w = stage.clientWidth || 600, h = compact ? Math.round(Math.min(300, w * 0.75)) : w < 520 ? Math.round(Math.min(520, w * 1.1)) : (doc.fullscreenElement === stage ? (W.innerHeight || 700) : Math.round(Math.max(340, Math.min(640, w * 0.62))));
+      if (doc.body && doc.body.classList.contains('live-dock') && doc.fullscreenElement !== stage) h = Math.min(h, Math.max(220, Math.round((W.innerHeight || 800) * 0.36)));
       dpr = Math.min(2, W.devicePixelRatio || 1); cw = w; chh = h; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; need();
     }
     var ro = null; try { if (W.ResizeObserver) { ro = new W.ResizeObserver(function () { if (Math.abs(stage.clientWidth - cw) > 1) { var d0 = cam.dist; resize(); } }); ro.observe(stage); } } catch (e) { }

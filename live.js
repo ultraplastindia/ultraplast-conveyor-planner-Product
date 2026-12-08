@@ -164,6 +164,14 @@
   function share() { var u = curUrl(), t = 'Ultraplast conveyor ' + pid() + (pname() ? ' - ' + pname() : ''); if (navigator.share) navigator.share({ title: t, text: 'Open this conveyor in 3D' + (qrKind === 'edit' && key ? ' (you can edit it)' : ' (view only)'), url: u }).catch(function () { /* cancelled */ }); else copyLink(); }
 
   /* ---------------------------------------------------------------- UI */
+  /* PC: keep the 3D conveyor pinned at the top of the screen while the phone edits */
+  var dockOn = false;
+  function dockPc() {
+    var want = mode === 'pc' && !!sid && state !== 'off' && !!document.getElementById('simCard');
+    var top = document.querySelector('.top'); if (top) document.body.style.setProperty('--hdr', top.offsetHeight + 'px');
+    if (want !== dockOn) { dockOn = want; document.body.classList.toggle('live-dock', want); try { window.dispatchEvent(new Event('resize')); } catch (e) { } }
+  }
+  window.addEventListener('scroll', function () { }, { passive: true });
   function setState(s, m) { state = s === 'on' && state === 'ended' ? 'ended' : s; msg = m || ''; paint(); }
   function statusText() {
     var base = ({ on: canEdit ? 'Connected - changes sync both ways' : 'Connected - view only', retry: msg || 'Reconnecting...', starting: 'Starting...', joining: 'Connecting...', ended: msg || 'Project link ended', nobackend: 'Phone monitoring needs the Ultraplast backend (set the login endpoint in config.js).', login: 'Please log in first, then try again.', error: msg || 'Could not start phone monitoring.', off: msg || '' })[state] || '';
@@ -226,6 +234,7 @@
     var b = document.getElementById('btnLive'); if (b) { b.classList.toggle('on', mode === 'pc' && !!sid); b.hidden = mode === 'phone'; }
     document.body.classList.toggle('live-phone', mode === 'phone');
     document.body.classList.toggle('live-view', mode === 'phone' && !canEdit);
+    dockPc();
     if (document.getElementById('liveCard') && mode !== 'phone') injectCard();
   }
   function onClick(e) {

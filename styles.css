@@ -533,3 +533,15 @@ body.live-phone{padding-bottom:58px}
 }
 /* view-only phone: parameters cannot be changed */
 body.live-view #wizard input,body.live-view #wizard select,body.live-view #wizard textarea,body.live-view #wizard .lay,body.live-view #resultsWrap input[type=range],body.live-view #resultsWrap input[type=number],body.live-view #resultsWrap select{pointer-events:none;opacity:.7}
+
+/* PC live dock: the 3D conveyor stays pinned under the header while edits arrive */
+@media (min-width:981px){
+  body.live-dock #resultsBody{display:flex;flex-direction:column}
+  body.live-dock #resultsBody>*{flex:none}
+  body.live-dock #resultsBody>#simCard{order:-2}
+  body.live-dock #simCard{display:flex;flex-direction:column}
+  body.live-dock #simCard>*{order:3}
+  body.live-dock #simCard>h3{order:0}
+  body.live-dock #simCard>#v3dHost{order:1;position:sticky;top:calc(var(--hdr,140px) + 6px);z-index:50;background:#fff;padding:6px 0;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+  body.live-dock #simCard>.note,body.live-dock .legend3d{display:none}
+}
