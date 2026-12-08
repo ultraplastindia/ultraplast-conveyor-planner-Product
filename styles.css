@@ -545,3 +545,7 @@ body.live-view #wizard input,body.live-view #wizard select,body.live-view #wizar
   body.live-dock #simCard>#v3dHost{order:1;position:sticky;top:calc(var(--hdr,140px) + 6px);z-index:50;background:#fff;padding:6px 0;box-shadow:0 8px 20px rgba(0,0,0,.18)}
   body.live-dock #simCard>.note,body.live-dock .legend3d{display:none}
 }
+
+.livefold{cursor:pointer;user-select:none}.livefold .livechev{display:inline-block;width:1.1em;color:var(--red)}.livefold small{font-weight:500;color:#666}
+.livefoldbody[hidden]{display:none}
+@media (max-width:980px){body.live-phone #liveSchem{display:flex;flex-direction:column}body.live-phone #liveSchem>#live3d{order:-1}body.live-phone #liveSchem>*{flex:none}}

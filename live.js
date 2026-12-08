@@ -16,7 +16,7 @@
   var CFG = (window.UCP_CONFIG && window.UCP_CONFIG.auth) || {}, HAS = !!String(CFG.endpoint || '').trim() && CFG.enabled !== false;
   var POLL_MS = 500, IDLE_MS = 250;
   var sid = '', key = '', canEdit = false, mode = 'off', lastV = 0, synced = null, lastSig = '', lastInput = 0, timer = null, busy = false, fails = 0, state = 'off', msg = '',
-    modalOpen = false, partsOpen = false, qrKind = 'edit', savedAt = null, pendingRemote = null, userStopped = false, starting = false, me = rnd(10);
+    modalOpen = false, partsOpen = false, qrKind = 'edit', qrOpen = true, autoTried = false, savedAt = null, pendingRemote = null, userStopped = false, starting = false, me = rnd(10);
 
   function rnd(n) { var a = 'abcdefghijklmnopqrstuvwxyz0123456789', s = ''; try { var u = new Uint8Array(n); crypto.getRandomValues(u); for (var i = 0; i < n; i++) s += a[u[i] % a.length]; } catch (e) { for (var j = 0; j < n; j++) s += a[Math.floor(Math.random() * a.length)]; } return s; }
   function $(s, r) { return (r || document).querySelector(s); }
@@ -117,11 +117,22 @@
   }
   /** A new project (Reset / Load JSON): the old QR codes stop working; the next generated conveyor gets a new QR code. */
   function renew() {
+    autoTried = false;
     if (mode !== 'pc' || !sid) { userStopped = false; return; }
     var old = sid, k = key; stopLoop(); sid = ''; key = ''; mode = 'off'; state = 'off'; pendingRemote = null; userStopped = false; modalOpen = false; api('POST', '/live/close', { id: old, key: k }); paint();
     toast('New project: the old QR codes were switched off. A new QR code is made when the conveyor is generated.');
   }
   /** Called by the app every time the results page of a generated conveyor is drawn. */
+
+  /* A QR code is available from the first steps (not only on the results page), so the phone can follow from start to end */
+  setInterval(function () {
+    try {
+      if (!HAS || mode !== 'off' || userStopped || starting || autoTried) return;
+      var a = window.UCPApp; if (!a || !a.state) return;
+      if (a.state().step < 2) return;
+      autoTried = true; start(true).then(function () { if (mode === 'pc') paint(); });
+    } catch (e) { }
+  }, 1500);
   function generated(wrap) {
     if (mode === 'phone') return;
     if (HAS && mode === 'off' && !userStopped && !starting) { start(true).then(function () { injectCard(); }); }
@@ -192,10 +203,10 @@
   function explain() { return qrKind === 'edit' && key ? 'Anyone who scans this can <b>change</b> the conveyor. Share it only with people you trust.' : 'This QR code lets people <b>watch</b> the conveyor in 3D but not change it.'; }
   function cardHtml() {
     if (mode === 'pc' && sid) {
-      return '<h3>Phone monitoring &amp; remote editing <small>Project ID ' + esc(pid()) + '</small></h3><div class="livecardgrid">' + qrBlock(false) + '<div><p class="livestatus livestat">' + dot() + esc(statusText()) + '</p>' + tabs() +
+      return '<h3 class="livefold" data-live="fold" role="button" tabindex="0" aria-expanded="' + (qrOpen ? 'true' : 'false') + '"><span class="livechev">' + (qrOpen ? '&#9662;' : '&#9656;') + '</span> Phone monitoring &amp; remote editing <small>Project ID ' + esc(pid()) + (qrOpen ? '' : ' - tap to show the QR code') + '</small></h3><div class="livefoldbody"' + (qrOpen ? '' : ' hidden') + '><div class="livecardgrid">' + qrBlock(false) + '<div><p class="livestatus livestat">' + dot() + esc(statusText()) + '</p>' + tabs() +
         '<p>Scan with the phone camera: the same conveyor opens in interactive 3D (rotate, zoom, pan, animation). Change any dimension, angle or parameter on the phone or here and the other device follows within about a second. Edits made on both devices are merged, never silently overwritten.</p>' +
         '<p class="note">' + explain() + '</p>' + actions() + '<label class="livelink"><span>Link</span><input id="liveLink" readonly value="' + esc(curUrl()) + '"></label><div class="livebtns"><button type="button" class="btn ghost sm danger" data-live="stop">Stop phone monitoring</button></div></div></div>' +
-        '<p class="note">Only the conveyor inputs are shared - never contact details, results or prices. The project link works for 30 days after the last change, or until you press Stop or start a new project (that gets a new QR code). Each device keeps its own 3D camera angle.</p>';
+        '<p class="note">Only the conveyor inputs are shared - never contact details, results or prices. The project link works for 30 days after the last change, or until you press Stop or start a new project (that gets a new QR code). Each device keeps its own 3D camera angle.</p></div>';
     }
     var why = !HAS ? 'Phone monitoring needs the Ultraplast backend (login endpoint in config.js).' : starting ? 'Creating the QR code...' : userStopped ? 'Phone monitoring is stopped for this project.' : (msg || 'A QR code is made automatically when you are logged in.');
     return '<h3>Phone monitoring &amp; remote editing</h3><p class="livestat">' + esc(why) + '</p>' + (HAS ? '<div class="livebtns"><button type="button" class="btn sm" data-live="startq">' + (userStopped ? 'Start again' : 'Create QR code') + '</button></div>' : '');
@@ -205,7 +216,7 @@
     var c = document.getElementById('liveCard');
     if (!c) { c = document.createElement('div'); c.id = 'liveCard'; c.className = 'card livecard'; wrap.insertBefore(c, wrap.firstChild); }
     else if (c.parentNode !== wrap) wrap.insertBefore(c, wrap.firstChild);
-    c.innerHTML = cardHtml(); if (!c.__bound) { c.__bound = 1; c.addEventListener('click', onClick); }
+    c.innerHTML = cardHtml(); if (!c.__bound) { c.__bound = 1; c.addEventListener('click', onClick); c.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.getAttribute && ev.target.getAttribute('data-live') === 'fold') { ev.preventDefault(); onClick(ev); } }); }
   }
   function partsHtml() {
     var h = hook(), rows = []; try { rows = h.components() || []; } catch (e) { rows = []; }
@@ -239,7 +250,8 @@
   }
   function onClick(e) {
     var b = e.target.closest ? e.target.closest('[data-live]') : null; if (!b) return; var a = b.getAttribute('data-live');
-    if (a === 'open') { modalOpen = true; paint(); }
+    if (a === 'fold') { qrOpen = !qrOpen; injectCard(); }
+    else if (a === 'open') { modalOpen = true; paint(); }
     else if (a === 'close' || a === 'dismiss') { modalOpen = false; if (mode === 'off') state = 'off'; paint(); }
     else if (a === 'stop') stop();
     else if (a === 'startq') { userStopped = false; start(false).then(function () { modalOpen = false; paint(); injectCard(); }); }
