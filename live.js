@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   var CFG = (window.UCP_CONFIG && window.UCP_CONFIG.auth) || {}, HAS = !!String(CFG.endpoint || '').trim() && CFG.enabled !== false;
-  var POLL_MS = 1000, IDLE_MS = 700;
+  var POLL_MS = 500, IDLE_MS = 250;
   var sid = '', key = '', canEdit = false, mode = 'off', lastV = 0, synced = null, lastSig = '', lastInput = 0, timer = null, busy = false, fails = 0, state = 'off', msg = '',
     modalOpen = false, partsOpen = false, qrKind = 'edit', savedAt = null, pendingRemote = null, userStopped = false, starting = false, me = rnd(10);
 
