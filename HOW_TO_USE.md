@@ -126,11 +126,11 @@ Step 1 now has a **Conveyor type** row, matching the Ultraplast types chart: **A
 - Example files: `examples/roller-conveyor.json`, `examples/gravity-roller-conveyor.json`.
 
 
-## Download video (3D 360 degrees and 2D, conveyor running)
-On the results page (Step 5), under the 3D / simulation card, the card **Download video** makes a video of the conveyor you are looking at (same inputs, same movable-conveyor positions).
-- **Full video**: 3D view turning 360 degrees, then the 2D plan view (from above), then the 2D side view. About 24 seconds with the default setting.
-- Or only one part: **3D 360 only**, **2D plan only**, **2D side only**. Choose the time for the 3D turn (8, 12 or 20 s).
-- The conveyor and products keep running in every part. The header shows ULTRAPLAST, the project name and the view name; the footer says the picture is indicative only.
+## Download video (3D and 2D, conveyor running)
+On the results page (Step 5), under the 3D / simulation card, the card **Download video** makes a video of the conveyor you are looking at (same inputs, same movable-conveyor positions). The camera does not move or rotate: each view is fixed and the conveyor and products run.
+- **Full video**: the 3D view, then the 2D plan view (from above), then the 2D side view. About 16 seconds with the default setting.
+- Or only one part: **3D only**, **2D plan only**, **2D side only**. Choose the time for the 3D view (8, 12 or 20 s); the 2D views take half of that.
+- The header shows ULTRAPLAST, the project name and the view name; the footer says the picture is indicative only.
 - The video is recorded live in your own browser (nothing is uploaded) and takes as long as the video itself. Keep the tab open and on screen until the bar finishes. Press **Cancel** to stop.
 - When it is ready you can play it on the page and press **Download** (MP4 in Chrome/Edge 126+ and Safari; otherwise WebM, which plays in Chrome, Edge, Firefox and VLC). On phones with sharing support there is also a **Share** button.
 - The 3D view you are using is not touched while the video is made. Everything else in the planner is unchanged.

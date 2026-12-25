@@ -1,5 +1,5 @@
 /*
- * video.js - DOWNLOAD VIDEO OF THE RUNNING CONVEYOR (3D 360 degree turn + 2D plan + 2D side view)
+ * video.js - DOWNLOAD VIDEO OF THE RUNNING CONVEYOR (3D + 2D plan + 2D side view, fixed camera)
  * ---------------------------------------------------------------------------
  * Independent add-on module. It does not change any existing screen, calculation or drawing:
  *  - it adds one card ("Download video") on the results page, right under the 3D card;
@@ -26,12 +26,12 @@
 
   /* ---- what each video contains ---- */
   var PARTS = {
-    d3: { label: '3D view - 360\u00b0 turn', note: 'The conveyor runs while the camera turns once around it.' },
+    d3: { label: '3D view (running)', note: 'Fixed 3D view, product moving along the belt.' },
     plan: { label: '2D plan view (from above)', note: 'Top view, product moving along the belt.' },
     side: { label: '2D side view (elevation)', note: 'Side view, product moving along the belt.' }
   };
   var MODES = { all: ['d3', 'plan', 'side'], d3: ['d3'], plan: ['plan'], side: ['side'] };
-  var NAMES = { all: 'full', d3: '3D-360', plan: '2D-plan', side: '2D-side' };
+  var NAMES = { all: 'full', d3: '3D', plan: '2D-plan', side: '2D-side' };
 
   function stop(msg) { if (REC) REC.cancel(msg || 'Cancelled.'); }
 
@@ -48,7 +48,7 @@
     var inst = made.inst, eng = host.querySelector('canvas');
     if (!eng) { try { inst.destroy(); } catch (e) { } host.remove(); status('The 3D view could not be prepared in this browser.', true); return; }
     var comp = D.createElement('canvas'); comp.width = W_PX; comp.height = H_PX; var cx = comp.getContext('2d');
-    var type = pickType(), stream, rec, chunks = [], t0 = 0, raf = 0, segI = -1, segT0 = 0, y0 = -0.9, done = false;
+    var turnDist = 0, type = pickType(), stream, rec, chunks = [], t0 = 0, raf = 0, segI = -1, segT0 = 0, y0 = -0.9, done = false;
     try { stream = comp.captureStream(FPS); rec = type ? new W.MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6000000 }) : new W.MediaRecorder(stream); }
     catch (e) { try { inst.destroy(); } catch (x) { } host.remove(); status('This browser cannot record video (' + e.message + '). Use Chrome or Edge.', true); return; }
     var outType = (rec.mimeType || type || 'video/webm').split(';')[0], ext = /mp4/.test(outType) ? 'mp4' : 'webm';
@@ -67,7 +67,7 @@
     function beginSeg(i) {
       segI = i; segT0 = W.performance.now(); var k = segs[i].key;
       try { inst.setView(k === 'd3' ? 'iso' : k === 'plan' ? 'top' : 'front'); if (inst.play) inst.play(); } catch (e) { }
-      try { y0 = inst.state().yaw; } catch (e) { y0 = -0.9; }
+      
     }
     function frame(now) {
       if (done) return;
@@ -76,7 +76,6 @@
       var acc = 0, i = 0; for (; i < segs.length; i++) { if (el < (acc + segs[i].dur) * 1000) break; acc += segs[i].dur; }
       if (i !== segI) beginSeg(i);
       var seg = segs[i], tt = (el - acc * 1000) / (seg.dur * 1000);
-      if (seg.key === 'd3') { try { inst.setCamera({ yaw: y0 - tt * Math.PI * 2, ortho: false }); inst.render(); } catch (e) { } }
       // composite: header bar, engine canvas (letterboxed), footer
       cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W_PX, H_PX);
       cx.fillStyle = '#12151f'; cx.fillRect(0, 0, W_PX, BAR);
@@ -104,7 +103,7 @@
   }
 
   /* ---- card ---- */
-  var secsSel = 12;
+  var secsSel = 8;
   function status(msg, bad) { var el = D.getElementById('videoMsg'); if (el) { el.textContent = msg || ''; el.className = 'videomsg' + (bad ? ' bad' : ''); } }
   function progress(p, left) {
     var b = D.getElementById('videoBar'), t = D.getElementById('videoLeft');
@@ -116,9 +115,9 @@
     if (!supported()) return h + '<p class="videomsg bad">This browser cannot make videos. Please use Chrome or Edge on a PC (or Chrome on Android).</p>';
     if (REC) return h + '<div class="videoprog" role="progressbar" aria-label="Recording"><i id="videoBar"></i></div><p id="videoLeft" class="videomsg">Starting...</p><div class="livebtns"><button type="button" class="btn ghost sm" data-video="cancel">Cancel</button></div>';
     h += '<p class="note">Makes a video of the conveyor you see now (same inputs, same movable positions), recorded in your browser. The 3D view above is not touched. Video length is about ' + (secsSel + 2 * Math.max(4, Math.round(secsSel / 2))) + ' s for the full video.</p>' +
-      '<div class="videobtns"><button type="button" class="btn" data-video="all">Full video: 3D 360&deg; + 2D plan + 2D side</button>' +
-      '<button type="button" class="btn ghost" data-video="d3">3D 360&deg; only</button><button type="button" class="btn ghost" data-video="plan">2D plan only</button><button type="button" class="btn ghost" data-video="side">2D side only</button></div>' +
-      '<label class="videolen">Time for the 3D turn <select id="videoSecs"><option value="8"' + (secsSel === 8 ? ' selected' : '') + '>8 s (fast)</option><option value="12"' + (secsSel === 12 ? ' selected' : '') + '>12 s</option><option value="20"' + (secsSel === 20 ? ' selected' : '') + '>20 s (slow)</option></select></label>' +
+      '<div class="videobtns"><button type="button" class="btn" data-video="all">Full video: 3D + 2D plan + 2D side</button>' +
+      '<button type="button" class="btn ghost" data-video="d3">3D only</button><button type="button" class="btn ghost" data-video="plan">2D plan only</button><button type="button" class="btn ghost" data-video="side">2D side only</button></div>' +
+      '<label class="videolen">Time for the 3D view <select id="videoSecs"><option value="8"' + (secsSel === 8 ? ' selected' : '') + '>8 s (fast)</option><option value="12"' + (secsSel === 12 ? ' selected' : '') + '>12 s</option><option value="20"' + (secsSel === 20 ? ' selected' : '') + '>20 s (slow)</option></select></label>' +
       '<p id="videoMsg" class="videomsg"></p>';
     if (last) h += '<div class="videoout"><video controls playsinline muted loop src="' + esc(last.url) + '"></video><div class="livebtns"><a class="btn sm" href="' + esc(last.url) + '" download="' + esc(last.name) + '">Download ' + esc(last.ext.toUpperCase()) + ' (' + human(last.size) + ')</a>' +
       (W.navigator && navigator.canShare && last.blob && navigator.canShare({ files: [new File([last.blob], last.name, { type: last.type })] }) ? '<button type="button" class="btn ghost sm" data-video="share">Share</button>' : '') + '</div>' +
