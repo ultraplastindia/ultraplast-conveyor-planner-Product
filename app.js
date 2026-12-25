@@ -1417,7 +1417,14 @@
   }
   var LIVEHOOK = { ready: false, snapshot: liveSnap, apply: liveApply, components: liveComponents, name: function () { return String(state.values.projectName || '').slice(0, 60); } };
   window.UCPLiveHook = LIVEHOOK;
-  window.UCPApp = { state: function () { return state; }, raw: raw, refresh: function () { try { render(); if (state.step < 5) live(); } catch (e) { /* ignore */ } } };
+  /* video.js: a separate, hidden 3D instance of the CURRENT result (same engine, same inputs) used only to record videos */
+  function videoInstance(host, extra) {
+    var r = state.step === 5 ? state.result : null; if (!r) return { why: 'Generate the conveyor first (Step 5).' };
+    var plan = simPlan(r.inp, r.res); if (plan.why) return { why: plan.why };
+    var o = { autoplay: true, onTruck: null }; for (var k in (extra || {})) o[k] = extra[k];
+    return { inst: V3.create(host, v3dOpts(r.inp, r.res, plan, o)) };
+  }
+  window.UCPApp = { video: videoInstance, state: function () { return state; }, raw: raw, refresh: function () { try { render(); if (state.step < 5) live(); } catch (e) { /* ignore */ } } };
   if (OPT) OPT.onChange(function () { window.UCPApp.refresh(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

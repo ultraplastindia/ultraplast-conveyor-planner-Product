@@ -549,3 +549,11 @@ body.live-view #wizard input,body.live-view #wizard select,body.live-view #wizar
 .livefold{cursor:pointer;user-select:none}.livefold .livechev{display:inline-block;width:1.1em;color:var(--red)}.livefold small{font-weight:500;color:#666}
 .livefoldbody[hidden]{display:none}
 @media (max-width:980px){body.live-phone #liveSchem{display:flex;flex-direction:column}body.live-phone #liveSchem>#live3d{order:-1}body.live-phone #liveSchem>*{flex:none}}
+
+/* video.js - Download video card (additive) */
+.videocard h3 small{font-weight:500;color:#666;margin-left:6px}
+.videobtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.videolen{display:inline-flex;gap:8px;align-items:center;font-size:.92em;margin:2px 0 6px}
+.videomsg{margin:6px 0;font-size:.92em}.videomsg.bad{color:#b00020}
+.videoprog{height:10px;background:#e6e8ef;border-radius:6px;overflow:hidden;margin:10px 0}.videoprog i{display:block;height:100%;width:0;background:var(--red,#c8102e)}
+.videoout{margin-top:10px}.videoout video{width:100%;max-width:640px;border-radius:10px;background:#000;display:block;margin-bottom:8px}
